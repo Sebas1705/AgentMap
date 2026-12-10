@@ -40,5 +40,8 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 ## Test
 
 ```
+node --test scripts/*.test.mjs
 claude plugin test .
 ```
+
+Installed copies only change with `claude plugin update agent-map@agentmap`, after bumping `version` in `plugin.json`.
