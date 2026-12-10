@@ -1,0 +1,1 @@
+{ "name": "agent-map", "version": "0.12.0", "description": "A live map of requests, plan steps and which model does each: Claude, subagents, local, Codex or free cloud.", "types": "./types/index.d.ts" }

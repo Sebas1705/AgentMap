@@ -1,0 +1,5 @@
+{
+  "name": "agentmap",
+  "owner": { "name": "Sebas1705" },
+  "plugins": [{ "name": "agent-map", "source": "./" }]
+}
