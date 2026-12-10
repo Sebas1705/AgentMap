@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { draw, summaryCard } from './draw'
 import { history } from './history'
-import { facts, joinLive, merge, modelName, node, plan, planAll, spent, summary, totals, workerName, wrap } from './map'
+import { detail, facts, joinLive, merge, modelName, node, plan, planAll, spent, summary, tag, tone, totals, workerName, wrap } from './map'
 
 const request = {
   at: Date.parse('2026-01-01T00:00:00Z'),
@@ -57,6 +57,19 @@ test('a model call says what it did, who did it and what it cost', () => {
   expect(workerName('groq')).toBe('FREE CLOUD groq')
   expect(spent(request.nodes[1]!)).toBe('1K new · 50K cached · 300 out')
   expect(totals(request.nodes).map(t => [t.who, t.calls])).toEqual([['CODEX', 1], ['CLAUDE OPUS', 1], ['LOCAL', 1]])
+})
+
+test('a delegated run is named by its model, in a word that fits its column', () => {
+  const log = '{"event":"start","id":"a","session":"s","worker":"cloud","model":"gemini/gemini-3-flash-preview","at":"2026-01-01T00:01:00Z"}'
+  const [run] = merge([{ at: request.at, text: 'x', steps: [], nodes: [] }], log, 's')[0]!.nodes
+  expect([tag(run!), detail(run!), tone(run!.who)]).toEqual(['gemini', 'free cloud · gemini-3-flash-preview', 'cloud'])
+  expect(tag({ who: 'LOCAL', model: 'ollama-local/gpt-oss:20b' })).toBe('gpt-oss')
+  expect(tag({ who: 'FREE CLOUD' })).toBe('cloud')
+  expect(tag({ who: 'GENERAL-PURPOSE' })).toBe('general-p…')
+  expect(tone('GENERAL-PURPOSE')).toBe('claude')
+  expect(detail({ who: 'CLAUDE OPUS' })).toBe('')
+  const source = draw([{ ...request, nodes: [run!] }]).sources.join('')
+  for (const part of ['>gemini</text>', 'free cloud · gemini-3-flash-preview', 'Σ free cloud · gemini-3-flash-preview ×1']) expect(source).toContain(part)
 })
 
 test('runs of this session join the open request and end', () => {

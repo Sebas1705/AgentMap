@@ -77,10 +77,26 @@ export const modelName = (id: string): string => {
 
 /** The colour family of a model, shared by the diagram and the terminal. */
 export function tone(who: string): 'claude' | 'local' | 'codex' | 'cloud' {
-  if (who.startsWith('CLAUDE')) return 'claude'
   if (who === 'LOCAL') return 'local'
   if (who === 'CODEX') return 'codex'
-  return 'cloud'
+  // Anything else is Claude's own: a subagent started without a model goes by its type.
+  return who.startsWith('FREE CLOUD') ? 'cloud' : 'claude'
+}
+
+/** The word that fits the model column of the diagram: a delegated model goes by its family. */
+export function tag(n: { who: string; model?: string }): string {
+  const [first = '', second] = (n.model?.split('/').at(-1) ?? '').split(/[-:]/)
+  const family = first === 'gpt' && second ? `gpt-${second}` : first
+  const word = (family || n.who.replace('CLAUDE ', '').replace('FREE CLOUD', 'cloud')).toLowerCase()
+  return word.length > 10 ? `${word.slice(0, 9)}…` : word
+}
+
+/** What the column leaves out: where a delegated run went and its full model, or a long subagent type. */
+export function detail(n: { who: string; model?: string }): string {
+  const where = n.who.toLowerCase().replace('claude ', '')
+  const model = n.model?.replace(/^.*\//, '')
+  if (model) return `${where} · ${model}`
+  return where.length > 10 ? where : ''
 }
 
 export const workerName = (worker: string): string =>
@@ -106,7 +122,7 @@ export function merge(requests: Request[], log: string, session: string): Reques
     if (event.event === 'start' && !known) {
       const owner = [...out].reverse().find(r => r.at <= Date.parse(event.at))
       if (!owner) continue
-      owner.nodes.push(node({ id: event.id, who: workerName(event.worker), label: clean(event.goal ?? event.mode), status: 'running', step: current(owner), at: Date.parse(event.at) }))
+      owner.nodes.push(node({ id: event.id, who: workerName(event.worker), model: event.model, label: clean(event.goal ?? event.mode), status: 'running', step: current(owner), at: Date.parse(event.at) }))
       changed = true
     } else if (event.event === 'end' && known) {
       const at = known.nodes.findIndex(n => n.id === event.id)
@@ -132,13 +148,14 @@ export function spent(n: { fresh: number; cached: number; out: number; total: nu
 export function totals(nodes: Node[]): (Node & { calls: number })[] {
   const byWho = new Map<string, Node & { calls: number }>()
   for (const n of nodes) {
-    const sum = byWho.get(n.who) ?? { ...node({ id: n.who, who: n.who, label: '' }), calls: 0 }
+    const key = `${n.who} ${n.model ?? ''}`
+    const sum = byWho.get(key) ?? { ...node({ id: key, who: n.who, model: n.model, label: '' }), calls: 0 }
     sum.calls += 1
     sum.fresh += n.fresh
     sum.cached += n.cached
     sum.out += n.out
     sum.total += n.total
-    byWho.set(n.who, sum)
+    byWho.set(key, sum)
   }
   return [...byWho.values()]
 }

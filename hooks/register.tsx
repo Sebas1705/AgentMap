@@ -234,7 +234,7 @@ export const register: Register = on => {
               <Text wrap="wrap">{`  ${MARK[s.status]} ${i + 1}. ${s.text}`}</Text>
             ))}
             {r.nodes.map(n => (
-              <Text wrap="wrap">{`    ${MARK[n.status]} [${n.who}] ${n.label} · ${spent(n)}`}</Text>
+              <Text wrap="wrap">{`    ${MARK[n.status]} [${n.model ? `${n.who} ${n.model}` : n.who}] ${n.label} · ${spent(n)}`}</Text>
             ))}
           </Box>
         ))}

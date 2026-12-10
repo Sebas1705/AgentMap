@@ -83,7 +83,7 @@ export function history(main: string, sides: Side[], log: string, session: strin
     const request = from?.request ?? requests.at(-1)
     if (!request) continue
     if (event.run) {
-      request.nodes.push(node({ id: event.run.id, who: workerName(event.run.worker), label: String(event.run.goal ?? event.run.mode), status: 'running', step: current(request), at: event.time }))
+      request.nodes.push(node({ id: event.run.id, who: workerName(event.run.worker), model: event.run.model, label: String(event.run.goal ?? event.run.mode), status: 'running', step: current(request), at: event.time }))
       continue
     }
     const call = event.call!

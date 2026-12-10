@@ -6,6 +6,8 @@ export type Node = {
   id: string
   step: number
   who: string
+  /** The model a delegated run used, as its log names it. */
+  model?: string
   label: string
   status: Status
   /** Tokens read for the first time, tokens re-read from the cache and tokens written. */

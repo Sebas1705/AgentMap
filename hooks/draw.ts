@@ -1,7 +1,7 @@
 // The diagram as a terminal timeline, read top to bottom: a time column, then fixed indents for request, step and action.
 // Every piece is placed by its own x, because a viewer may collapse the spaces that would otherwise indent it.
 import type { Request, Status, Node, Span as Usage, Stats } from '../types'
-import { duration, facts, short, spent, totals, tone, wrap } from './map'
+import { detail, duration, facts, short, spent, tag, totals, tone, wrap } from './map'
 
 // One Svg source holds at most 131072 characters: a very long request goes on in a further one.
 const MOST = 110_000
@@ -21,13 +21,12 @@ text{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:12
 const escape = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 // Where each level starts, in pixels. The time column sits left of all of them.
-const AT = { time: 4, request: 48, step: 60, action: 84, label: 144 }
+const AT = { time: 4, request: 48, step: 60, action: 84, label: 160 }
 
 const clock = (at: number) => (at ? new Date(at).toTimeString().slice(0, 5) : '')
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** Day and month, in the machine's time zone. */
 export const day = (at: number) => (at ? `${new Date(at).getDate()} ${MONTHS[new Date(at).getMonth()]}` : '')
-const name = (who: string) => who.toLowerCase().replace('claude ', '')
 
 const KIND: Record<string, string> = { five_hour: '5h session', seven_day: 'week' }
 const SERIES = ['claude', 'codex', 'local', 'cloud']
@@ -189,8 +188,9 @@ export function draw(requests: Request[], columns = 80): { sources: string[]; wi
   const action = (n: Node) => {
     const top = y
     paragraph(AT.label, n.label, n.status === 'failed' ? 'failed' : 'ink', n.at)
-    add(`<text x="${AT.action}" y="${top + LINE - 5}" class="${tone(n.who)} b">${escape(name(n.who))}</text>`)
+    add(`<text x="${AT.action}" y="${top + LINE - 5}" class="${tone(n.who)} b">${escape(tag(n))}</text>`)
     const meta = [
+      detail(n),
       n.status === 'running' ? 'running…' : spent(n),
       n.seconds ? duration(n.seconds) : '',
       n.errors ? `✘ ${n.errors} with errors` : '',
@@ -241,7 +241,7 @@ export function draw(requests: Request[], columns = 80): { sources: string[]; wi
     if (request.nodes.length) {
       y += 8
       paragraph(AT.request, 'total', 'dim b')
-      for (const s of totals(request.nodes)) paragraph(AT.step, `Σ ${name(s.who)} ×${s.calls}  ${spent(s) || 'no data'}`, tone(s.who))
+      for (const s of totals(request.nodes)) paragraph(AT.step, `Σ ${detail(s) || tag(s)} ×${s.calls}  ${spent(s) || 'no data'}`, tone(s.who))
     }
     y += 10
   }
