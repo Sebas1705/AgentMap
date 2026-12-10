@@ -84,7 +84,7 @@ export function tone(who: string): 'claude' | 'local' | 'codex' | 'cloud' {
 }
 
 export const workerName = (worker: string): string =>
-  worker === 'local' ? 'LOCAL' : worker === 'codex' ? 'CODEX' : `FREE CLOUD ${worker}`
+  worker === 'local' ? 'LOCAL' : worker === 'codex' ? 'CODEX' : worker === 'cloud' ? 'FREE CLOUD' : `FREE CLOUD ${worker}`
 
 type Entry = Record<string, any>
 
