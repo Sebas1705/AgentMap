@@ -1,7 +1,7 @@
 # agent-map
 
 A Claude Code mod that draws each request, its plan steps and what every model did under them, in a pane beside the chat.
-Open it with `/mapa-agentes`. The interface is in Spanish.
+Open it with `/agent-map`.
 
 - Each Claude call with its actions and tokens (new, re-read from cache, written), subagents, time, largest context and
   failed tools. A finished step shows its cost per model.

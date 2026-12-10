@@ -6,10 +6,10 @@ import { facts, joinLive, merge, modelName, node, plan, planAll, spent, summary,
 
 const request = {
   at: Date.parse('2026-01-01T00:00:00Z'),
-  text: 'añade <tests>',
+  text: 'add <tests>',
   steps: [
-    { text: 'escribirlos', status: 'done' as const },
-    { text: 'revisarlos', status: 'running' as const },
+    { text: 'write them', status: 'done' as const },
+    { text: 'review them', status: 'running' as const },
   ],
   nodes: [
     node({ id: 'a', who: 'CODEX', label: 'edge cases', step: 0, total: 34000 }),
@@ -22,7 +22,7 @@ const PANE = {
   plugin: 'agent-map',
   component: 'Pane',
   requestId: 'agent-map',
-  props: { title: 'Mapa de agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  props: { title: 'Agent map', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
 test('plan updates follow the app semantics', () => {
@@ -33,16 +33,16 @@ test('plan updates follow the app semantics', () => {
 })
 
 test('long texts go on to further lines without losing words', () => {
-  expect(wrap('uno dos tres cuatro', 8)).toEqual(['uno dos', 'tres', 'cuatro'])
+  expect(wrap('one two three four', 8)).toEqual(['one two', 'three', 'four'])
   expect(wrap('abcdefghijklmno', 8)).toEqual(['abcdefgh', 'ijklmno'])
-  const long = 'palabra '.repeat(30).trim()
+  const long = 'word '.repeat(30).trim()
   const source = draw([{ ...request, text: long }], 45).sources.join('')
-  expect(source.match(/palabra/g)!.length).toBe(30)
+  expect(source.match(/word/g)!.length).toBe(30)
 })
 
 test('a group says its time, calls, context and failures', () => {
   const nodes = [node({ id: 'a', who: 'CLAUDE OPUS', label: 'x', at: 1000, fresh: 1000, cached: 9000, errors: 1 }), node({ id: 'b', who: 'CODEX', label: 'y', at: 31000, seconds: 60 })]
-  expect(facts(nodes)).toBe('1m 30s · 2 llamadas · contexto 10K · 1 fallo')
+  expect(facts(nodes)).toBe('1m 30s · 2 calls · context 10K · 1 failure')
 })
 
 test('wrapping up closes the step in progress', () => {
@@ -52,10 +52,10 @@ test('wrapping up closes the step in progress', () => {
 
 test('a model call says what it did, who did it and what it cost', () => {
   expect(summary([{ name: 'Read', input: { file_path: 'C:\\a\\map.ts' } }, { name: 'mcp__x__update_plan', input: {} }], '')).toBe('Read: map.ts')
-  expect(summary([], 'hecho')).toBe('responde: hecho')
+  expect(summary([], 'done')).toBe('replies: done')
   expect(modelName('claude-opus-5-5')).toBe('CLAUDE OPUS')
-  expect(workerName('groq')).toBe('NUBE GRATIS groq')
-  expect(spent(request.nodes[1]!)).toBe('1K nuevos · 50K caché · 300 salida')
+  expect(workerName('groq')).toBe('FREE CLOUD groq')
+  expect(spent(request.nodes[1]!)).toBe('1K new · 50K cached · 300 out')
   expect(totals(request.nodes).map(t => [t.who, t.calls])).toEqual([['CODEX', 1], ['CLAUDE OPUS', 1], ['LOCAL', 1]])
 })
 
@@ -75,7 +75,7 @@ test('runs of this session join the open request and end', () => {
 test('the diagram shows each action, the cost of a finished step and escapes text', () => {
   const { sources, height } = draw([request])
   const source = sources.join('')
-  for (const part of ['añade &lt;tests&gt;', 'edge cases', '34K tokens', 'Σ codex ×1', 'en marcha', 'total', 'prefers-color-scheme'])
+  for (const part of ['add &lt;tests&gt;', 'edge cases', '34K tokens', 'Σ codex ×1', 'running', 'total', 'prefers-color-scheme'])
     expect(source).toContain(part)
   expect(height > 300).toBe(true)
   expect(source.length < 131072).toBe(true)
@@ -101,8 +101,8 @@ const did = (at: string, id: string, content: unknown[], output: number) =>
 
 test('the history rebuilds requests, plan, actions and delegated runs once each', () => {
   const main = [
-    said('2026-01-01T10:00:00Z', '<system-reminder>x</system-reminder> haz tests'),
-    did('2026-01-01T10:00:01Z', 'm1', [{ type: 'tool_use', name: 'mcp__a__update_plan', input: { items: [{ content: 'escribir', status: 'in_progress' }] } }], 1),
+    said('2026-01-01T10:00:00Z', '<system-reminder>x</system-reminder> write tests'),
+    did('2026-01-01T10:00:01Z', 'm1', [{ type: 'tool_use', name: 'mcp__a__update_plan', input: { items: [{ content: 'write', status: 'in_progress' }] } }], 1),
     did('2026-01-01T10:00:01Z', 'm1', [{ type: 'tool_use', name: 'Read', input: { file_path: '/a/map.ts' } }], 50),
     'broken',
   ].join('\n')
@@ -110,18 +110,18 @@ test('the history rebuilds requests, plan, actions and delegated runs once each'
     '{"event":"start","id":"r","session":"s","worker":"codex","goal":"tests","at":"2026-01-01T10:00:02Z"}',
     '{"event":"end","id":"r","session":"s","status":"pass","tokens":900,"at":"2026-01-01T10:01:00Z"}',
   ].join('\n')
-  const out = history(main, [{ text: did('2026-01-01T10:00:03Z', 'a1', [{ type: 'text', text: 'visto' }], 7) }], log, 's')
+  const out = history(main, [{ text: did('2026-01-01T10:00:03Z', 'a1', [{ type: 'text', text: 'seen' }], 7) }], log, 's')
   expect(out.length).toBe(1)
-  expect(out[0]!.text).toBe('haz tests')
+  expect(out[0]!.text).toBe('write tests')
   expect(out[0]!.nodes.map(n => [n.who, n.label, n.step, n.out || n.total])).toEqual([
     ['CLAUDE OPUS', 'Read: map.ts', 0, 50],
     ['CODEX', 'tests', 0, 900],
-    ['CLAUDE OPUS', '(subagente) responde: visto', 0, 7],
+    ['CLAUDE OPUS', '(subagente) replies: seen', 0, 7],
   ])
 })
 
 test('the command loads the history of the session the engine names', async ($, on) => {
-  const main = [said('2026-01-01T10:00:00Z', 'hola'), did('2026-01-01T10:00:01Z', 'm1', [{ type: 'text', text: 'visto' }], 3)].join(String.fromCharCode(10))
+  const main = [said('2026-01-01T10:00:00Z', 'hello'), did('2026-01-01T10:00:01Z', 'm1', [{ type: 'text', text: 'seen' }], 3)].join(String.fromCharCode(10))
   on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? '/home/a' : undefined }))
   on('session.id', () => ({ value: 's' }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -129,28 +129,28 @@ test('the command loads the history of the session the engine names', async ($, 
   on('fs.stat', () => ({ value: { kind: 'file', size: main.length, mtimeMs: 0, isLink: false } }))
   on('fs.read', (_, e) => (e.path.endsWith('s.jsonl') ? { value: main } : { value: '' }))
 
-  const ran = await $.command.run({ command: 'mapa-agentes', args: '' })
-  expect(JSON.stringify(ran)).toContain('Historial cargado: 1 peticiones')
+  const ran = await $.command.run({ command: 'agent-map', args: '' })
+  expect(JSON.stringify(ran)).toContain('History loaded: 1 requests')
 })
 
 test('every request is kept, a long one split so each drawing fits', () => {
-  const many = Array.from({ length: 900 }, (_, i) => node({ id: `n${i}`, who: 'CLAUDE OPUS', label: `accion ${i} ${'x'.repeat(200)}`, at: i + 1 }))
-  const { sources } = draw([{ at: 1, text: 'larga', steps: [], nodes: many }], 80)
+  const many = Array.from({ length: 900 }, (_, i) => node({ id: `n${i}`, who: 'CLAUDE OPUS', label: `action ${i} ${'x'.repeat(200)}`, at: i + 1 }))
+  const { sources } = draw([{ at: 1, text: 'long', steps: [], nodes: many }], 80)
   expect(sources.length > 1).toBe(true)
   expect(sources.every(s => s.length < 131072)).toBe(true)
-  expect(sources.join('').match(/accion /g)!.length).toBe(900)
+  expect(sources.join('').match(/action /g)!.length).toBe(900)
 })
 
 test('a subagent hangs from the step that launched it, even after the plan moved on', () => {
   const plan = (at: string, id: string, items: unknown[]) => did(at, id, [{ type: 'tool_use', id, name: 'mcp__a__update_plan', input: { items } }], 1)
-  const two = (a: string, b: string) => [{ content: 'uno', status: a }, { content: 'dos', status: b }]
+  const two = (a: string, b: string) => [{ content: 'one', status: a }, { content: 'two', status: b }]
   const main = [
-    said('2026-01-01T10:00:00Z', 'hazlo'),
+    said('2026-01-01T10:00:00Z', 'do it'),
     plan('2026-01-01T10:00:01Z', 'p1', two('in_progress', 'pending')),
     did('2026-01-01T10:00:02Z', 'm1', [{ type: 'tool_use', id: 'spawn', name: 'Agent', input: { description: 'x' } }], 2),
     plan('2026-01-01T10:00:03Z', 'p2', two('completed', 'in_progress')),
   ].join(String.fromCharCode(10))
-  const side = { text: did('2026-01-01T10:00:09Z', 's1', [{ type: 'text', text: 'listo' }], 3), spawnedBy: 'spawn' }
+  const side = { text: did('2026-01-01T10:00:09Z', 's1', [{ type: 'text', text: 'ready' }], 3), spawnedBy: 'spawn' }
   expect(history(main, [side], '', 's')[0]!.nodes.at(-1)!.step).toBe(0)
 })
 
@@ -159,32 +159,32 @@ test('a reload keeps what happened while it was reading, once', () => {
   const rebuilt = [{ at: 1, text: 'a', steps: [], nodes: [call('m1', 2, 10)] }]
   const live = [
     { at: 1, text: 'a', steps: [], nodes: [call('old', 3, 5), call('t-1', 101, 10), call('t-2', 102, 20)] },
-    { at: 103, text: 'nueva', steps: [], nodes: [] },
+    { at: 103, text: 'new one', steps: [], nodes: [] },
   ]
   const joined = joinLive(rebuilt, live, 100)
-  expect(joined.map(r => r.text)).toEqual(['a', 'nueva'])
+  expect(joined.map(r => r.text)).toEqual(['a', 'new one'])
   expect(joined[0]!.nodes.map(n => n.id)).toEqual(['m1', 't-2'])
 })
 
 test('a drawn request says its date', () => {
   const at = new Date(2026, 2, 5, 10, 0).getTime()
-  expect(draw([{ at, text: 'x', steps: [], nodes: [] }]).sources[0]).toContain('5/3')
+  expect(draw([{ at, text: 'x', steps: [], nodes: [] }]).sources[0]).toContain('5 Mar')
 })
 
 test('the summary shows the limits, the spans, the models and the workers', () => {
   const span = { calls: 3, prompts: 2, fresh: 1000, cached: 5000, out: 200 }
   const { source } = summaryCard({ limits: [{ kind: 'five_hour', percentUsed: 82 }], sessions: 4, days: 2, first: 0, today: span, week: span, all: span, models: { opus: span }, workers: { codex: { runs: 1, tokens: 9 } } })
-  for (const part of ['4 sesiones', 'sesión 5h', '82%', 'class="failed"', 'opus  100%', 'codex ×1', '<rect']) expect(source).toContain(part)
+  for (const part of ['4 sessions', '5h session', '82%', 'class="failed"', 'opus  100%', 'codex ×1', '<rect']) expect(source).toContain(part)
 })
 
 test('the summary folds away and comes back with its button', async ($, on) => {
   on('env.get', () => ({ value: undefined }))
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const label = async () => (await pane.find({ type: 'Button', key: 'fold' }))?.props.label
-  expect(await label()).toBe('▾ Resumen global')
+  expect(await label()).toBe('▾ Global summary')
   await pane.press({ key: 'fold' })
-  expect(await label()).toBe('▸ Resumen global')
+  expect(await label()).toBe('▸ Global summary')
   await pane.press({ key: 'fold' })
-  expect(await label()).toBe('▾ Resumen global')
+  expect(await label()).toBe('▾ Global summary')
   await pane.unmount()
 })

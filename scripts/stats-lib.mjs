@@ -70,7 +70,7 @@ export function totals(files, now) {
   // The last 14 days, oldest first, days without use included.
   const daily = Array.from({ length: 14 }, (_, i) => {
     const date = new Date(now - (13 - i) * 86_400_000);
-    return { day: `${date.getDate()}/${date.getMonth() + 1}`, out: written.get(dayOf(date.getTime())) ?? 0 };
+    return { day: `${date.getDate()} ${date.toLocaleString("en-US", { month: "short" })}`, out: written.get(dayOf(date.getTime())) ?? 0 };
   });
   return { ...spans, models, daily, days: days.size, first };
 }

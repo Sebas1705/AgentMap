@@ -24,11 +24,12 @@ const escape = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '
 const AT = { time: 4, request: 48, step: 60, action: 84, label: 144 }
 
 const clock = (at: number) => (at ? new Date(at).toTimeString().slice(0, 5) : '')
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** Day and month, in the machine's time zone. */
-export const day = (at: number) => (at ? `${new Date(at).getDate()}/${new Date(at).getMonth() + 1}` : '')
+export const day = (at: number) => (at ? `${new Date(at).getDate()} ${MONTHS[new Date(at).getMonth()]}` : '')
 const name = (who: string) => who.toLowerCase().replace('claude ', '')
 
-const KIND: Record<string, string> = { five_hour: 'sesión 5h', seven_day: 'semana' }
+const KIND: Record<string, string> = { five_hour: '5h session', seven_day: 'week' }
 const SERIES = ['claude', 'codex', 'local', 'cloud']
 
 /** The dashboard above the map: plan limits, usage by span, output by day, by model and by delegated worker. */
@@ -59,11 +60,11 @@ export function summaryCard(stats: Stats, columns = 80): { source: string; heigh
   }
 
   y += 14
-  const since = stats.first ? ` · desde ${day(stats.first)}/${new Date(stats.first).getFullYear()}` : ''
-  text(4, y, `${stats.sessions} sesiones · ${stats.days} días con uso${since}`, 'ink b')
+  const since = stats.first ? ` · since ${day(stats.first)} ${new Date(stats.first).getFullYear()}` : ''
+  text(4, y, `${stats.sessions} sessions · ${stats.days} days of use${since}`, 'ink b')
 
   if (stats.limits.length) {
-    title('LÍMITES DEL PLAN')
+    title('PLAN LIMITS')
     for (const limit of stats.limits) {
       const reset = limit.resetsAt ? new Date(limit.resetsAt).getTime() : 0
       const style = limit.percentUsed >= 80 ? 'failed' : limit.percentUsed >= 50 ? 'running' : 'done'
@@ -74,27 +75,27 @@ export function summaryCard(stats: Stats, columns = 80): { source: string; heigh
   // Three tiles with the figure that matters in big type.
   y += 14
   const tile = (inner - 16) / 3
-  const spans = [['HOY', stats.today], ['7 DÍAS', stats.week], ['TOTAL', stats.all]] as const
+  const spans = [['TODAY', stats.today], ['7 DAYS', stats.week], ['TOTAL', stats.all]] as const
   spans.forEach(([label, u], i) => {
     const x = 4 + i * (tile + 8)
     box(x, y, tile, 120, 'tile')
     text(x + 10, y + 18, label, 'dim b')
     text(x + 10, y + 44, short(u.out), 'ink big')
-    text(x + 10, y + 59, 'tokens de salida', 'dim small')
-    text(x + 10, y + 73, `${u.prompts} peticiones`, 'ink small')
-    text(x + 10, y + 86, `${short(u.calls)} llamadas`, 'dim small')
-    text(x + 10, y + 100, `${short(u.fresh)} nuevos`, 'dim small')
-    text(x + 10, y + 113, `${short(u.cached)} caché`, 'dim small')
+    text(x + 10, y + 59, 'output tokens', 'dim small')
+    text(x + 10, y + 73, `${u.prompts} requests`, 'ink small')
+    text(x + 10, y + 86, `${short(u.calls)} calls`, 'dim small')
+    text(x + 10, y + 100, `${short(u.fresh)} new`, 'dim small')
+    text(x + 10, y + 113, `${short(u.cached)} cached`, 'dim small')
   })
   y += 120
 
   const daily = stats.daily ?? []
   if (daily.length) {
-    title(`SALIDA POR DÍA · últimos ${daily.length}`)
+    title(`OUTPUT PER DAY · last ${daily.length}`)
     const most = Math.max(1, ...daily.map(d => d.out))
     const step = inner / daily.length
     const high = 56
-    text(width - 4, y - 8, `máx ${short(most)}`, 'dim small', ' text-anchor="end"')
+    text(width - 4, y - 8, `max ${short(most)}`, 'dim small', ' text-anchor="end"')
     daily.forEach((d, i) => {
       const h = d.out ? Math.max(2, (d.out / most) * high) : 1
       box(4 + i * step + 1, y + high - h, step - 3, h, i === daily.length - 1 ? 'claude' : d.out ? 'soft' : 'track')
@@ -106,7 +107,7 @@ export function summaryCard(stats: Stats, columns = 80): { source: string; heigh
 
   // One stacked bar of what each model wrote, then its legend.
   const models = Object.entries(stats.models).sort((a, b) => b[1].out - a[1].out)
-  title('POR MODELO · tokens de salida')
+  title('BY MODEL · output tokens')
   const whole = Math.max(1, stats.all.out)
   let x = 4
   models.forEach(([, u], i) => {
@@ -118,13 +119,13 @@ export function summaryCard(stats: Stats, columns = 80): { source: string; heigh
   models.forEach(([model, u], i) => {
     box(4, y + 4, 9, 9, SERIES[i % SERIES.length]!)
     text(18, y + 13, `${model}  ${Math.round((u.out / whole) * 100)}%`, 'ink')
-    text(width - 4, y + 13, `${short(u.out)} · ${short(u.calls)} llamadas`, 'dim', ' text-anchor="end"')
+    text(width - 4, y + 13, `${short(u.out)} · ${short(u.calls)} calls`, 'dim', ' text-anchor="end"')
     y += 18
   })
 
   const workers = Object.entries(stats.workers)
   if (workers.length) {
-    title('TRABAJADORES · tokens')
+    title('WORKERS · tokens')
     const most = Math.max(1, ...workers.map(([, w]) => w.tokens))
     for (const [worker, w] of workers) meter(`${worker} ×${w.runs}`, w.tokens / most, short(w.tokens), worker === 'codex' ? 'codex' : 'local')
   }
@@ -190,9 +191,9 @@ export function draw(requests: Request[], columns = 80): { sources: string[]; wi
     paragraph(AT.label, n.label, n.status === 'failed' ? 'failed' : 'ink', n.at)
     add(`<text x="${AT.action}" y="${top + LINE - 5}" class="${tone(n.who)} b">${escape(name(n.who))}</text>`)
     const meta = [
-      n.status === 'running' ? 'en marcha…' : spent(n),
+      n.status === 'running' ? 'running…' : spent(n),
       n.seconds ? duration(n.seconds) : '',
-      n.errors ? `✘ ${n.errors} con error` : '',
+      n.errors ? `✘ ${n.errors} with errors` : '',
     ].filter(Boolean).join(' · ')
     if (meta) paragraph(AT.label, meta, n.status === 'running' ? 'running' : n.errors ? 'failed' : 'dim')
     y += 3
@@ -240,12 +241,12 @@ export function draw(requests: Request[], columns = 80): { sources: string[]; wi
     if (request.nodes.length) {
       y += 8
       paragraph(AT.request, 'total', 'dim b')
-      for (const s of totals(request.nodes)) paragraph(AT.step, `Σ ${name(s.who)} ×${s.calls}  ${spent(s) || 'sin dato'}`, tone(s.who))
+      for (const s of totals(request.nodes)) paragraph(AT.step, `Σ ${name(s.who)} ×${s.calls}  ${spent(s) || 'no data'}`, tone(s.who))
     }
     y += 10
   }
 
-  if (!requests.length) paragraph(AT.request, 'Todavía no hay peticiones.', 'dim')
+  if (!requests.length) paragraph(AT.request, 'No requests yet.', 'dim')
   close()
 
   return { sources, width, height }

@@ -18,7 +18,7 @@ const blank = (text: string): Request => ({ at: Date.now(), text, steps: [], nod
 
 /** Changes the open request, opening one if work ran before any prompt was seen. */
 const onLast = (list: Request[], change: (r: Request) => Request): Request[] => {
-  const last = list.at(-1) ?? blank('(antes de abrir el mapa)')
+  const last = list.at(-1) ?? blank('(before the map was opened)')
   return [...list.slice(0, -1), change(last)]
 }
 
@@ -37,7 +37,7 @@ const load = async ($: EngineInterface): Promise<string> => {
   const base = (await $.env.get('LOCALAPPDATA')) ?? home
   // Asked to the engine: the variable that shells get is not set where a mod runs.
   const session = await $.session.id()
-  if (!home) return 'No encuentro tu carpeta de usuario.'
+  if (!home) return "I can't find your home folder."
 
   // Piece by piece, keeping only the lines the map is made of: tool results are most of a transcript.
   const lines = async (path: string) => {
@@ -68,12 +68,12 @@ const load = async ($: EngineInterface): Promise<string> => {
     )
     const log = await $.fs.read(`${base}/AgentStack/work-log.jsonl`).catch(() => '')
     const list = history(main, sides, log, session)
-    if (!list.length) return 'El historial aún no tiene peticiones.'
+    if (!list.length) return 'The history has no requests yet.'
     await update($, requests, now => joinLive(list, now, since))
     await update($, page, () => 0)
-    return `Historial cargado: ${list.length} peticiones.`
+    return `History loaded: ${list.length} requests.`
   }
-  return 'No encuentro el historial de esta sesión.'
+  return "I can't find this session's history."
 }
 
 /** Refreshes the global summary: a script reads the transcripts, only the ones that changed since last time. */
@@ -88,7 +88,7 @@ const loadStats = async ($: EngineInterface) => {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'mapa-agentes', description: 'Mapa del plan, qué hace cada modelo y cuánto gasta' })
+    await $.command.register({ name: 'agent-map', description: 'Map of the plan, what each model does and what it spends' })
 
     const base = (await $.env.get('LOCALAPPDATA')) ?? (await $.env.get('HOME'))
     if (base) {
@@ -104,11 +104,11 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'mapa-agentes' }, async $ => {
-    await $.ui.open({ id: PANE, title: 'Mapa de agentes' })
+  on('command.run', { command: 'agent-map' }, async $ => {
+    await $.ui.open({ id: PANE, title: 'Agent map' })
     // Not awaited: the first reading of every transcript takes some seconds.
     void loadStats($).catch(() => {})
-    return { text: `Mapa abierto. ${await load($)}` }
+    return { text: `Map opened. ${await load($)}` }
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -154,7 +154,7 @@ export const register: Register = on => {
     await update($, requests, list =>
       onLast(list, r => ({
         ...r,
-        nodes: [...r.nodes, node({ id, who: modelName(e.model ?? e.subagentType), label: `lanza subagente: ${e.description}`, status: 'running', step: current(r), at: Date.now() })],
+        nodes: [...r.nodes, node({ id, who: modelName(e.model ?? e.subagentType), label: `starts subagent: ${e.description}`, status: 'running', step: current(r), at: Date.now() })],
       })),
     )
     const result = await next(e)
@@ -176,8 +176,8 @@ export const register: Register = on => {
     const folded = await read($, isFolded)
     const fold = () => update($, isFolded, now => !now)
     const reload = async () => {
-      $.ui.toast(await load($).catch(() => 'No pude leer el historial.'))
-      await loadStats($).catch(() => $.ui.toast('No pude calcular el resumen global.'))
+      $.ui.toast(await load($).catch(() => 'Could not read the history.'))
+      await loadStats($).catch(() => $.ui.toast('Could not compute the global summary.'))
     }
 
     const pages = Math.max(1, Math.ceil(list.length / PAGE))
@@ -185,7 +185,7 @@ export const register: Register = on => {
     const end = list.length - shown * PAGE
     // Newest request first; inside each one, things run top to bottom.
     const visible = list.slice(Math.max(0, end - PAGE), end).reverse()
-    const where = `peticiones ${Math.max(0, end - PAGE) + 1}–${end} de ${list.length}`
+    const where = `requests ${Math.max(0, end - PAGE) + 1}–${end} of ${list.length}`
     const older = () => update($, page, () => Math.min(shown + 1, pages - 1))
     const newer = () => update($, page, () => Math.max(shown - 1, 0))
 
@@ -193,25 +193,25 @@ export const register: Register = on => {
       const { Box, Button, Svg, Text } = $.ui.resolve(e)
       const nav = (at: string) => (
         <Box flexDirection="row" gap={1}>
-          {shown > 0 && <Button key={`newer-${at}`} label="‹ Más recientes" onPress={newer} />}
-          {shown < pages - 1 && <Button key={`older-${at}`} label="Más antiguas ›" onPress={older} />}
+          {shown > 0 && <Button key={`newer-${at}`} label="‹ Newer" onPress={newer} />}
+          {shown < pages - 1 && <Button key={`older-${at}`} label="Older ›" onPress={older} />}
         </Box>
       )
       return (
         <Box flexDirection="column">
           <Box flexDirection="row" gap={1}>
-            <Button key="fold" label={folded ? '▸ Resumen global' : '▾ Resumen global'} onPress={fold} />
+            <Button key="fold" label={folded ? '▸ Global summary' : '▾ Global summary'} onPress={fold} />
             {/* Folded, the limits stay in sight. */}
-            {folded && stats && <Text dimColor>{stats.limits.map(l => `${l.kind === 'five_hour' ? '5h' : l.kind === 'seven_day' ? 'semana' : l.kind} ${Math.round(l.percentUsed)}%`).join(' · ')}</Text>}
+            {folded && stats && <Text dimColor>{stats.limits.map(l => `${l.kind === 'five_hour' ? '5h' : l.kind === 'seven_day' ? 'week' : l.kind} ${Math.round(l.percentUsed)}%`).join(' · ')}</Text>}
           </Box>
-          {!folded && (stats ? <Svg source={summaryCard(stats, e.props.bodyColumns).source} alt="Resumen global de uso de Claude" /> : <Text dimColor>Calculando el resumen global…</Text>)}
+          {!folded && (stats ? <Svg source={summaryCard(stats, e.props.bodyColumns).source} alt="Global summary of Claude usage" /> : <Text dimColor>Computing the global summary…</Text>)}
           <Box flexDirection="row" justifyContent="space-between">
-            <Text dimColor>{list.length ? where : '$ mapa-agentes'}</Text>
-            <Button key="reload" label="↻ Recargar" onPress={reload} />
+            <Text dimColor>{list.length ? where : '$ agent-map'}</Text>
+            <Button key="reload" label="↻ Reload" onPress={reload} />
           </Box>
           {nav('top')}
           {(visible.length ? visible.flatMap(r => draw([r], e.props.bodyColumns).sources) : draw([], e.props.bodyColumns).sources).map(source => (
-            <Svg source={source} alt="Petición, pasos del plan y consumo de cada modelo" />
+            <Svg source={source} alt="A request, its plan steps and what each model used" />
           ))}
           {nav('bottom')}
         </Box>
@@ -221,12 +221,12 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="column">
-        <Button key="reload" label="Recargar historial" onPress={reload} />
-        {list.length === 0 && <Text>Todavía no hay peticiones.</Text>}
-        {stats && <Text>{`Global: ${stats.sessions} sesiones · ${stats.all.prompts} peticiones · hoy ${stats.today.calls} llamadas`}</Text>}
+        <Button key="reload" label="Reload history" onPress={reload} />
+        {list.length === 0 && <Text>No requests yet.</Text>}
+        {stats && <Text>{`Global: ${stats.sessions} sessions · ${stats.all.prompts} requests · ${stats.today.calls} calls today`}</Text>}
         {list.length > 0 && <Text dimColor>{where}</Text>}
-        {shown > 0 && <Button key="newer" label="Más recientes" onPress={newer} />}
-        {shown < pages - 1 && <Button key="older" label="Más antiguas" onPress={older} />}
+        {shown > 0 && <Button key="newer" label="Newer" onPress={newer} />}
+        {shown < pages - 1 && <Button key="older" label="Older" onPress={older} />}
         {visible.map(r => (
           <Box flexDirection="column" marginTop={1}>
             <Text bold wrap="wrap">{`◆ ${r.text}`}</Text>

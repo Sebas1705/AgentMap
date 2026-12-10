@@ -66,8 +66,8 @@ const HOUSEKEEPING = /update_plan|wrap_up|TodoWrite/
 export function summary(uses: readonly { name: string; input: unknown }[], answer: string): string {
   const actions = uses.filter(u => !HOUSEKEEPING.test(u.name)).map(u => action(u.name, u.input))
   if (actions.length) return actions.join('; ')
-  if (uses.length) return 'actualiza el plan'
-  return clean(answer) ? `responde: ${clean(answer)}` : 'piensa'
+  if (uses.length) return 'updates the plan'
+  return clean(answer) ? `replies: ${clean(answer)}` : 'thinking'
 }
 
 export const modelName = (id: string): string => {
@@ -84,7 +84,7 @@ export function tone(who: string): 'claude' | 'local' | 'codex' | 'cloud' {
 }
 
 export const workerName = (worker: string): string =>
-  worker === 'local' ? 'LOCAL' : worker === 'codex' ? 'CODEX' : `NUBE GRATIS ${worker}`
+  worker === 'local' ? 'LOCAL' : worker === 'codex' ? 'CODEX' : `FREE CLOUD ${worker}`
 
 type Entry = Record<string, any>
 
@@ -125,7 +125,7 @@ export const short = (n: number): string => (n >= 1e9 ? `${Math.round(n / 1e6)}M
 export function spent(n: { fresh: number; cached: number; out: number; total: number }): string {
   if (n.total) return `${short(n.total)} tokens`
   if (!n.fresh && !n.cached && !n.out) return ''
-  return `${short(n.fresh)} nuevos · ${short(n.cached)} caché · ${short(n.out)} salida`
+  return `${short(n.fresh)} new · ${short(n.cached)} cached · ${short(n.out)} out`
 }
 
 /** Totals per model of some nodes. */
@@ -160,9 +160,9 @@ export function facts(nodes: Node[]): string {
   const seconds = elapsed(nodes)
   return [
     seconds ? duration(seconds) : '',
-    nodes.length ? `${nodes.length} ${nodes.length === 1 ? 'llamada' : 'llamadas'}` : '',
-    context ? `contexto ${short(context)}` : '',
-    errors ? `${errors} ${errors === 1 ? 'fallo' : 'fallos'}` : '',
+    nodes.length ? `${nodes.length} ${nodes.length === 1 ? 'call' : 'calls'}` : '',
+    context ? `context ${short(context)}` : '',
+    errors ? `${errors} ${errors === 1 ? 'failure' : 'failures'}` : '',
   ].filter(Boolean).join(' · ')
 }
 
